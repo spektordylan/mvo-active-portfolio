@@ -12,19 +12,9 @@ import pandas as pd
 import yfinance as yf
 
 RAW = Path("data/raw")
+PROC = Path("data/processed")
 BENCHMARK = "^GSPC"
 N_MONTHS = 60
-
-CANDIDATES = [
-    "AAPL", "MSFT", "GOOGL", "AMZN", "NVDA", "META", "AVGO", "ORCL", "ADBE", "CRM",
-    "CSCO", "TXN", "QCOM", "INTC", "AMD", "JPM", "BAC", "WFC", "GS", "MS",
-    "BLK", "AXP", "C", "V", "MA", "SPGI", "ICE", "CME", "UNH", "JNJ",
-    "LLY", "MRK", "ABBV", "AMGN", "GILD", "BMY", "PFE", "TMO", "DHR", "MDT",
-    "ABT", "ISRG", "PG", "KO", "PEP", "COST", "WMT", "MCD", "SBUX", "NKE",
-    "HD", "LOW", "TGT", "DIS", "CMCSA", "T", "VZ", "XOM", "CVX", "HON",
-    "CAT", "DE", "UPS", "LMT", "BA", "MMM", "GE", "NEE", "DUK", "SO",
-    "LIN", "SHW", "APD",
-]
 
 
 def month_window(n_months=N_MONTHS):
@@ -73,20 +63,19 @@ def fetch_fundamentals(tickers):
     out["retrieved"] = date.today().isoformat()
     return out
 
-
 def main():
     RAW.mkdir(parents=True, exist_ok=True)
+    tickers = pd.read_csv(PROC / "universe.csv")["ticker"].tolist()
     start, end = month_window()
-    print(f"Downloading monthly prices {start.date()} -> {end.date()} (exclusive)")
+    print(f"Downloading monthly prices {start.date()} -> {end.date()} for {len(tickers)} stocks")
 
-    prices = fetch_prices(CANDIDATES, start, end)
+    prices = fetch_prices(tickers, start, end)
     prices.to_csv(RAW / "prices_monthly.csv")
 
-    print("Downloading fundamentals (one request per ticker, may take a minute)...")
-    fundamentals = fetch_fundamentals(CANDIDATES)
-    fundamentals.to_csv(RAW / "fundamentals.csv", index=False)
-
-    print(f"Saved {prices.shape[1]} price series and {len(fundamentals)} fundamentals rows to {RAW}/")
+    returns = prices.pct_change().dropna()
+    returns = returns.rename(columns={BENCHMARK: "SPX"})
+    returns.to_csv(PROC / "returns.csv")
+    print(f"Saved returns with shape {returns.shape} to {PROC / 'returns.csv'}")
 
 
 if __name__ == "__main__":
