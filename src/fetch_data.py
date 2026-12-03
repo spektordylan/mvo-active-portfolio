@@ -20,10 +20,10 @@ N_MONTHS = 60
 def month_window(n_months=N_MONTHS):
     """Start/end dates for monthly bars.
 
-    End is the first day of the current month (exclusive), which drops the
-    partial current-month bar. Start is n_months + 1 months earlier.
+    End is pinned to 2026-12-01 (exclusive) for reproducibility.
+    Start is n_months + 1 months earlier.
     """
-    end = pd.Timestamp(date.today()).replace(day=1)
+    end = pd.Timestamp("2026-12-01")
     start = end - pd.DateOffset(months=n_months + 1)
     return start, end
 
