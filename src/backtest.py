@@ -17,6 +17,12 @@ from optimize import solve_portfolio
 PROC = Path("data/processed")
 OUT = Path("outputs")
 MODELS = ["long_only", "130_30", "long_short"]
+COLORS = {
+    "SPX": "tab:red",
+    "long_only": "tab:blue",
+    "130_30": "tab:orange",
+    "long_short": "tab:green",
+}
 
 
 def run_static(returns, n_train):
@@ -86,7 +92,11 @@ def summarize(port_rets):
 def plot_wealth(port_rets, title, path):
     """Plot cumulative value of $1 invested across the out-of-sample period."""
     wealth = (1 + port_rets).cumprod()
-    ax = wealth.plot(figsize=(10, 5), linewidth=2)
+    ax = wealth.plot(
+        figsize=(10, 5),
+        linewidth=2,
+        color=[COLORS[c] for c in wealth.columns],
+    )
     ax.set_title(title)
     ax.set_ylabel("Portfolio Value ($1 Initial)")
     ax.grid(True, alpha=0.3)

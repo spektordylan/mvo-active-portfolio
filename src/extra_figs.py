@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from backtest import MODELS, run_rolling, summarize
+from backtest import COLORS, MODELS, run_rolling, summarize
 from estimation import estimate_inputs
 from optimize import solve_portfolio
 
@@ -47,8 +47,8 @@ def plot_gamma_sensitivity(returns, n_train, gammas=(1, 2, 5, 10, 20, 50)):
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.5))
     for m in MODELS:
-        ax1.plot(gammas, sharpes[m], marker="o", label=m)
-        ax2.plot(gammas, tes[m], marker="o", label=m)
+        ax1.plot(gammas, sharpes[m], marker="o", label=m, color=COLORS[m])
+        ax2.plot(gammas, tes[m], marker="o", label=m, color=COLORS[m])
 
     ax1.set(title="Sharpe Ratio vs. Risk Aversion (γ)", xlabel="γ", ylabel="Ann. Sharpe")
     ax2.set(title="Tracking Error vs. Risk Aversion (γ)", xlabel="γ", ylabel="Ann. Tracking Error")
@@ -66,7 +66,11 @@ def plot_drawdowns(port_rets, title, path):
     wealth = (1 + port_rets).cumprod()
     drawdown = (wealth / wealth.cummax() - 1) * 100
 
-    ax = drawdown.plot(figsize=(10, 4.5), linewidth=2)
+    ax = drawdown.plot(
+        figsize=(10, 4.5),
+        linewidth=2,
+        color=[COLORS[c] for c in drawdown.columns],
+    )
     ax.set(title=title, ylabel="Drawdown (%)")
     ax.grid(True, alpha=0.3)
     plt.tight_layout()

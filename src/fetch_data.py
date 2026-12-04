@@ -13,7 +13,8 @@ import yfinance as yf
 
 RAW = Path("data/raw")
 PROC = Path("data/processed")
-BENCHMARK = "^GSPC"
+BENCHMARK = "^SP500TR"
+FALLBACK_BENCHMARK = "SPY"
 N_MONTHS = 60
 
 
@@ -29,16 +30,33 @@ def month_window(n_months=N_MONTHS):
 
 
 def fetch_prices(tickers, start, end):
-    """Dividend-adjusted monthly closes for tickers + the benchmark."""
+    """Dividend-adjusted monthly closes for tickers + total-return benchmark."""
+    bench = BENCHMARK
     px = yf.download(
-        list(tickers) + [BENCHMARK],
+        list(tickers) + [bench],
         start=start,
         end=end,
         interval="1mo",
         auto_adjust=True,
         progress=False,
     )["Close"]
-    return px
+
+    if bench not in px.columns or px[bench].dropna().shape[0] < N_MONTHS + 1:
+        print(f"Benchmark {bench} returned insufficient monthly history; falling back to {FALLBACK_BENCHMARK}")
+        px = px.drop(columns=[bench], errors="ignore")
+        bench = FALLBACK_BENCHMARK
+        spy = yf.download(
+            bench,
+            start=start,
+            end=end,
+            interval="1mo",
+            auto_adjust=True,
+            progress=False,
+        )["Close"]
+        px[bench] = spy.squeeze()
+
+    print(f"Using benchmark: {bench} ({px[bench].dropna().shape[0]} monthly bars)")
+    return px, bench
 
 
 def fetch_fundamentals(tickers):
@@ -69,11 +87,11 @@ def main():
     start, end = month_window()
     print(f"Downloading monthly prices {start.date()} -> {end.date()} for {len(tickers)} stocks")
 
-    prices = fetch_prices(tickers, start, end)
+    prices, used_bench = fetch_prices(tickers, start, end)
     prices.to_csv(RAW / "prices_monthly.csv")
 
     returns = prices.pct_change().dropna()
-    returns = returns.rename(columns={BENCHMARK: "SPX"})
+    returns = returns.rename(columns={used_bench: "SPX"})
     returns.to_csv(PROC / "returns.csv")
     print(f"Saved returns with shape {returns.shape} to {PROC / 'returns.csv'}")
 
